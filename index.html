@@ -182,6 +182,18 @@
     .pity{display:none}
   }
   @media (prefers-reduced-motion:reduce){.meteor,.flash{animation-duration:.01s!important}.rc{animation:none;opacity:1;transform:none}}
+  .reveal.on{overflow:auto;justify-content:safe center}
+  .reveal>*{flex-shrink:0}
+  .cards.single .rc{max-width:88vw}
+  .cards:not(.single) .rc{cursor:pointer}
+  .cards:not(.single) .rc:hover{border-color:white}
+  #review{margin:auto;border:1px solid #cfae70}
+  #review::backdrop{background:#050a1ccc}
+  #review a{color:#75500f;text-decoration:underline}
+  #review p{margin:12px 0}
+  .audit{cursor:pointer;background:transparent;color:inherit;border:1px solid currentColor;padding:6px 12px;border-radius:20px;font:inherit;font-size:13px}
+  #receipt{color:var(--gold);margin-top:10px}
+  @media(max-width:700px){.cards:not(.single){gap:4px}.cards:not(.single) .rc{width:16vw;height:192px}.cards:not(.single) .n{font-size:13px;letter-spacing:0}.cards:not(.single) .stars{font-size:9px;letter-spacing:0}}
 </style>
 </head>
 <body>
@@ -228,10 +240,11 @@
 
 <div class="veil" id="veil"><div id="sky"></div><div class="flash" id="flash"></div><div class="skip" id="skip">跳过</div><div class="hint" id="vhint"></div></div>
 
+<dialog id="review" class="sheet"><h3 id="reviewTitle"></h3><div id="reviewBody"></div><form method="dialog"><button class="audit" id="reviewOK">已阅</button></form></dialog>
 <div class="reveal" id="reveal">
   <div class="cards" id="cards"></div>
   <p class="note" id="note"></p>
-  <button class="btn" id="close">收下</button>
+  <button class="audit" id="receipt">查看账单</button><button class="btn" id="close">收下</button>
 </div>
 
 <div class="modal" id="rates"><div class="sheet">
@@ -260,7 +273,7 @@
 <div class="modal" id="shopM"><div class="sheet" id="shopSheet">
   <h3>充值</h3>
   <div class="shop"><button class="act" data-tab="api">中转站额度</button><button data-tab="fc">Claude 之缘</button><button data-tab="fg">GPT 之缘</button></div>
-  <p id="shopNote" style="font-size:12px;color:#777;margin-bottom:8px"></p>
+  <button class="audit" id="pricing">凭什么一抽 160M？</button><p id="shopNote" style="font-size:12px;color:#777;margin-bottom:8px"></p>
   <div class="goods" id="goods"></div>
   <button class="btn" data-close>关闭</button>
 </div>
@@ -347,7 +360,11 @@ const QUOTES=[
  '克雷研究所：奖金发放需经两年公开审查期。Lean 证书不缩短这个期限。',
  '陶哲轩（ICM 2026）：这是数学基础的第二次危机。',
 ];
-const THREE=[{name:'百合小说一篇',desc:'获奖通知送达时正在看的那本。阅读被打断，故降为三星。附赠灵梦杯子一只。'},{name:'萌战吧投票一张',desc:'投给佐伯沙弥香。'},'由对称性可得','留作习题','显然','不失一般性','证明略','ε–δ 定义一份','Lean: unsolved goals','引用了一篇撤稿论文','上下文窗口溢出','幻觉引理 3.2','审稿人 2','QED（存疑）','同理可证','这里有个 typo','把 n 换成 n+1','more or less autonomously','Mathstodon 长帖一篇','reporting bias','再开一个 fresh instance 检查一遍','Hossenfelder 视频','数学基础的第二次危机','该结果由本科生用公开模型得到','东方同人一篇','宗门老祖变二次元网友'];
+const THREE=[
+ {name:'瘫坐眩晕',desc:'已关闭抽卡动画。<br>问题仍可在纯文字新闻页面复现。'},
+ {name:'数学归纳法',desc:'您在第 1 页勾选了“已阅读并理解”。<br>现假设您读懂了前 n 页。'},
+ {name:'有效数字',desc:'将试错占比从 89.35% 写成 89%，定价误差从 3.5% 降至 0.3%。<br>建议少保留两位。'},
+ {name:'百合小说一篇',desc:'获奖通知送达时正在看的那本。阅读被打断，故降为三星。附赠灵梦杯子一只。'},{name:'萌战吧投票一张',desc:'投给佐伯沙弥香。'},'由对称性可得','留作习题','显然','不失一般性','证明略','ε–δ 定义一份','Lean: unsolved goals','引用了一篇撤稿论文','上下文窗口溢出','幻觉引理 3.2','审稿人 2','QED（存疑）','同理可证','这里有个 typo','把 n 换成 n+1','more or less autonomously','Mathstodon 长帖一篇','reporting bias','再开一个 fresh instance 检查一遍','Hossenfelder 视频','数学基础的第二次危机','该结果由本科生用公开模型得到','东方同人一篇','宗门老祖变二次元网友'];
 const BANNERS=MILL.map(m=>({kind:'lim',up:m,name:m.name,title:m.title,g:m.g})).concat([{kind:'std',name:'常驻祈愿',title:'悬而未决',g:'∀'}]);
 let cur=0;
 const S={bal:2000,fc:0,fg:0,cash:0,spent:0,pulls:0,pity:{lim:{p5:0,p4:0,guar:false},std:{p5:0,p4:0}},log:[],dex:{}};
@@ -435,16 +452,51 @@ function animate(res,cb){
   setTimeout(()=>{if(done)return;f.style.setProperty('--mc',R[best].c);f.classList.add('go');},(total-0.35)*1000);
   setTimeout(end,(total+0.55)*1000);
 }
+function review(title,body,ok='已阅'){
+  $('reviewTitle').textContent=title;
+  $('reviewBody').innerHTML=body;
+  $('reviewOK').textContent=ok;
+  $('review').showModal();$('review').scrollTop=0;
+}
+function pricing(){
+  review('160M 定价听证会',`<p>9 月定的价。11 月，<a href="https://x.com/SemiAnalysis_/status/2124006828610666889" target="_blank" rel="noopener">SemiAnalysis</a> 帮忙补了计算过程。</p>
+  <b>现实服 · 约 64.6 抽</b>
+  <p>书稿按 25 万页 × 1,946 token，加上 Lean 的 1,740 万行 × 35 token，合计约 1.1B。光誊答案就要 6.85 抽。</p>
+  <p>借用<a href="https://zeronoise.ai/posts/anthropic-mathematician-claims-claude-assisted-riemann-proof-thinking-machines-open-sources-a-laptop-sized-looped-model-mqi7734xoa8m5j6z/activity?doc=11202925&spans=1899696" target="_blank" rel="noopener">另一项研究的成品比例</a>，估计生成量约 1.1B × 31 ÷ 3.3 ≈ 10.33B。按每抽 0.16B 折算，约 64.6 抽。实际用量未公开。</p>
+  <b>本服 · 平均 62.33 抽出任意五星</b>
+  <p>把每抽之前还没出金的概率加起来，得到 62.30 抽。扣除六星截胡，62.30 ÷ 0.9995 × 160M ≈ 9.97B。指定黎曼还得防歪，平均约 14.96B。</p>
+  <details><summary style="cursor:pointer">将误差从 3.5% 优化到 0.3%</summary><p>先把试错率取整到 89%，再算 1.1B ÷ 11% = 10B。精度提升完毕。</p></details>
+  <p>本项目定价机制的主要理论依据为《原神》。</p>`,'维持原价');
+}
+$('pricing').onclick=pricing;
 function show(res){
   const c=$('cards');c.innerHTML='';c.classList.toggle('single',res.length===1);
   res.forEach((x,i)=>{const d=document.createElement('div');d.className='rc';d.style.setProperty('--rc',R[x.r].c);d.style.setProperty('--d',(i*0.09)+'s');
-    d.innerHTML=`<div class="edge"></div><div class="t">${R[x.r].n}${x.up?' · UP':''}</div><div class="n">${x.item.name}</div><div class="d">${x.item.desc}${x.item.pdf?`<p style="margin-top:12px"><a class="dl" href="${ADMIRATION_PDF}" download="佩服申请表.pdf">下载附件：佩服申请表.pdf</a></p>`:''}</div><div class="stars">${'★'.repeat(Math.min(x.r,5))}${x.r===6?'✦':''}</div>`;c.appendChild(d);});
+    d.innerHTML=`<div class="edge"></div><div class="t">${R[x.r].n}${x.up?' · UP':''}</div><div class="n">${x.item.name}</div><div class="d">${x.item.desc}${x.item.pdf?`<p style="margin-top:12px"><a class="dl" href="${ADMIRATION_PDF}" download="佩服申请表.pdf">下载附件：佩服申请表.pdf</a></p>`:''}</div><div class="stars">${'★'.repeat(Math.min(x.r,5))}${x.r===6?'✦':''}</div>`;if(res.length>1){
+      d.tabIndex=0;d.setAttribute('role','button');
+      d.onclick=()=>review(x.item.name,'<p>'+x.item.desc+'</p>');
+      d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.click();}};
+    }
+    c.appendChild(d);});
   const best=res.reduce((a,b)=>b.r>a.r?b:a);
   const q=QUOTES[Math.random()*QUOTES.length|0];
   const notes={5:res.length>1?`五星：${best.item.name}。${best.item.desc.replace(/<[^>]+>/g,'')}　—— ${q}`:q,4:'本次没有千禧题。四星结果均为真实存在的进展，抽到了可以拿去引用，这是本页面最诚实的时刻。',3:'十连全三星。这在原厂是不可能的，在这里说明你的十连里连一个"同理可证"都算不上进展。'};
   $('note').textContent=best.r===6?'六星。不进图鉴，不吃保底，不给钱。':(res.length===1&&best.r===3?'':notes[best.r]);
   if(res.length>1&&res.some(x=>x.item.pdf))$('note').insertAdjacentHTML('beforeend',`<br><a class="dl" style="margin-top:10px" href="${ADMIRATION_PDF}" download="佩服申请表.pdf">下载附件：佩服申请表.pdf</a>`);
-  $('reveal').classList.add('on');
+  const rh=res.find(x=>x.item.pdf);
+  const bill=$('receipt');
+  bill.textContent='本次 '+(res.length*160)+'M · 定价依据';
+  bill.onclick=pricing;
+  if(res.length>1)$('note').insertAdjacentHTML('beforeend','<br>点卡片查看详情');
+  if(rh){
+    $('note').insertAdjacentHTML('beforeend','<br>瘫坐眩晕？已关闭动画的玩家也报告了此问题。');
+    $('close').textContent='签收 25 万页证明';
+    $('close').onclick=()=>review('签收前，请回答一道题',`<p><a href="https://terrytao.wordpress.com/2026/10/10/math-2-0/" target="_blank" rel="noopener">陶哲轩的思想实验</a>（意译）</p><p>AI 配出一种抗癌药，通过了临床试验，却没人弄懂它为什么有效。你愿意用吗？</p><hr><p>本项目已将这一问题转交产品经理。</p><p id="pages">第 1 页，共 250,000 页</p><label><input type="checkbox" id="readOne"> 我已阅读并理解本页</label><p id="induction" aria-live="polite"></p>`,'先收下，证明以后看');
+  }else{
+    $('close').textContent='收下';
+    $('close').onclick=()=>$('reveal').classList.remove('on');
+  }
+  $('reveal').classList.add('on');$('reveal').scrollTop=0;
 }
 function refresh(){
   $('bal').textContent=fmt(S.bal);$('spent').textContent=fmt(S.spent);$('usd').textContent='$'+(S.spent/1600*200).toFixed(2);
@@ -465,7 +517,13 @@ function refresh(){
 $('rail').innerHTML=BANNERS.map(b=>`<button class="${b.kind}" title="${b.name}">${b.title}<span class="g">${b.g}</span></button>`).join('');
 document.querySelectorAll('.rail button').forEach((b,i)=>b.onclick=()=>setBanner(i));
 $('one').onclick=()=>pull(1);$('ten').onclick=()=>pull(10);
-$('close').onclick=()=>$('reveal').classList.remove('on');
+$('review').onchange=e=>{
+  if(e.target.id!=='readOne')return;
+  const yes=e.target.checked;
+  $('induction').textContent=yes?'已通过数学归纳法将您的同意推广至全部 25 万页。':'归纳基础不成立。';
+  $('reviewOK').textContent=yes?'全部签收':'先收下，证明以后看';
+};
+$('review').onclose=()=>{if($('readOne'))$('reveal').classList.remove('on');};
 $('ratesBtn').onclick=$('ratesBtn2').onclick=()=>$('rates').classList.add('on');
 $('histBtn').onclick=()=>$('hist').classList.add('on');
 $('dexBtn').onclick=()=>$('dexM').classList.add('on');
