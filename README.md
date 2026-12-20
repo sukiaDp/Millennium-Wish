@@ -5,6 +5,20 @@
 
 单文件 HTML，无后端，无依赖（二维码用了 cdnjs 上的 qrcodejs，断网只影响那一个二维码）。打开 `index.html` 就能玩。
 
+## 2026 年 12 月 20 日 · 佩服申请进度查询
+
+结果不出我所料。除了 NS。NS 押反了。
+
+| 日期 | 新增四星 | 现实服更新 |
+| --- | --- | --- |
+| 9 月 8 日 | 第四十帧 | [OpenAI 公布三维 NS 有限时间奇性证明稿](https://openai.com/index/navier-stokes-solution/)。本池五星写的是全局光滑，配图倒是发散了。 |
+| 11 月 20 日至 21 日 | 佩服回执 | [Alpöge 宣布与 Claude 合作给出黎曼猜想的证明，丘成桐随后公开回应](https://www.tsinghua.edu.cn/info/1182/129535.htm)，“这是一个伟大的贡献”。 |
+| 12 月 11 日 | 重复获得 · ζ | [OpenAI 发布关于 Dedekind ζ 函数扩展黎曼猜想的预印本](https://github.com/openai/math/tree/main/preprints/The-extended-Riemann-hypothesis-for-Dedekind-zeta-functions-December-11-2026)。普通版已有，扩展版另算。 |
+
+四星记录公开发布和回应，收录不代表克雷研究所已授奖。原五星卡文保留，方便查阅本人当时具体错在哪里。
+
+佩服申请表继续提供下载。丘先生已经公开答复，但没按要求填表。
+
 ## 项目背景与创新性
 
 ### 研究背景
@@ -70,7 +84,7 @@ tools/ser-*.ttf   思源宋体 SC 子集，CFF 已转 TrueType，供 reportlab �
 
 ## 事实来源
 
-时间、人名、引语均来自公开报道，截至 2026 年 9 月初。玩笑是我加的，事实不是。哪条被后续进展推翻了，欢迎提 PR 把对应卡改成三星。
+上文原版背景资料截至 2026 年 9 月初。玩笑是我加的，事实不是。哪条被后续进展推翻了，欢迎提 PR 把对应卡改成三星。
 
 ## 贡献
 
